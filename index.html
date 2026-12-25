@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reaction Notebook</title>
+<meta name="claude:search" content="A chemistry blog styled like a lab notebook, with posts on chemical reactions and lab work. Readers filter by section; the owner writes, edits and deletes posts on the page.">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,700&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f7f8;--grid:#dbe7ea;--card:#fff;--ink:#14262e;--mute:#4f6770;--accent:#8a1f5c;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c22;--grid:#1b2e36;--card:#162830;--ink:#e4eef0;--mute:#9db4bc;--accent:#f08cc0;--on:#1d0a14}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c22;--grid:#1b2e36;--card:#162830;--ink:#e4eef0;--mute:#9db4bc;--accent:#f08cc0;--on:#1d0a14}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;color:var(--ink);font:16px/1.6 Karla,sans-serif}
+main{max-width:680px;margin:auto;padding:40px 18px}
+h1,h2{font-family:Literata,serif;line-height:1.2;margin:0 0 8px}
+h1{font-size:2.3rem}
+p{margin:0 0 8px}
+.mute{color:var(--mute);font-size:.9rem}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:4px;padding:8px 12px}
+button{cursor:pointer}
+button[aria-pressed=true],.go{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}
+article,form{background:var(--card);padding:20px;margin-bottom:18px;border-left:4px solid var(--accent)}
+form{display:grid;gap:10px}
+[hidden]{display:none!important}
+.eq{font:1.15rem Literata,serif;overflow-x:auto;white-space:nowrap;padding:10px 0;border-block:1px solid var(--grid);margin:10px 0}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Reaction Notebook</h1>
+<p>Chemical reactions, how they work, and notes from the lab.</p>
+<nav id="nav" aria-label="Sections"></nav>
+<div id="list"><p class="mute">Loading posts…</p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let posts=[],filter='All';
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function equation(s){
+  const d=el('div','','eq');
+  s=s.replace(/<->/g,'⇌').replace(/->/g,'→');
+  s.split(/((?<=[A-Za-z)\]])\d+)/).forEach((part,i)=>d.append(i%2?el('sub',part):part));
+  return d;
+}
+function render(){
+  $('nav').replaceChildren(...['All','Reactions','Lab work'].map(n=>{
+    const b=el('button',n);b.setAttribute('aria-pressed',n===filter);
+    b.onclick=()=>{filter=n;render()};return b}));
+  const shown=posts.filter(p=>filter==='All'||p.kind===filter);
+  $('list').replaceChildren(...shown.map(p=>{
+    const a=el('article');
+    a.append(el('h2',p.title),el('p',p.kind+', '+new Date(p.date).toLocaleDateString('en-IN',{dateStyle:'medium'}),'mute'));
+    if(p.eq)a.append(equation(p.eq));
+    a.append(el('p',p.text,'body'));
+    return a}));
+  if(!shown.length)$('list').append(el('p','No posts here yet.','mute'));
+}
+fetch('posts.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(d=>{posts=d.sort((a,b)=>b.date.localeCompare(a.date));render()})
+  .catch(()=>$('list').replaceChildren(el('p','Posts could not load. Check posts.json for a typing error.','mute')));
+</script>
+</body>
+</html>
